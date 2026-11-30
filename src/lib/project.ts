@@ -1,5 +1,5 @@
 // Projekt med flera dörrar – ren logik (lagring sköts i UI via localStorage).
-import { formatMm, roundScrewSet, ovalSingleScrewSet, ovalDoubleScrewSet, iloqSingleScrewSet } from "./cylinder";
+import { formatMm, screwCopyText, roundScrewSet, ovalSingleScrewSet, ovalDoubleScrewSet, iloqSingleScrewSet } from "./cylinder";
 
 export type RingKind = "oval" | "rund" | "iloq";
 export type Fitting = "vred" | "tackbricka" | "256" | "2356" | "3212" | "18256" | "DAK 7200" | "DAK 7101" | "DAK 752" | "A10.11";
@@ -143,16 +143,21 @@ export function projectTotals(doors: Door[]): Totals {
   return { extenders: [...ext.values()].sort(sort), rings: [...rings.values()].sort(sort), fittings: [...fittings.values()].sort((a, b) => byName(a, b) || sort(a, b)), kits: [...kits].map(([fitting, count]) => ({ fitting, count })), loose: [...loose.values()].sort((a, b) => byName(a, b) || sort(a, b)), doubles: doors.filter((d) => d.sides.length > 1).length, iloqPairs: [...pairs.values()].sort((a, b) => a.outer - b.outer || a.inner - b.inner), setPairs: [...setPairs.values()].sort((a, b) => a.outer - b.outer || a.inner - b.inner) };
 }
 
-export function sideText(s: DoorSide, kind: RingKind, fitting?: Fitting, double = false): string {
+/** Förlängare som korta delar till kopierad text: antal skrivs bara ut när det är fler än en. */
+export function extenderParts(extenders: number[]): string[] {
   const counts = new Map<number, number>();
-  s.extenders.forEach((e) => counts.set(e, (counts.get(e) ?? 0) + 1));
-  const ext = [...counts].sort((a, b) => a[0] - b[0]).map(([e, n]) => `${n}st ${formatMm(e)} förlängare`);
+  extenders.forEach((e) => counts.set(e, (counts.get(e) ?? 0) + 1));
+  return [...counts].sort((a, b) => a[0] - b[0]).map(([e, n]) => `${n > 1 ? `${n}st ` : ""}${formatMm(e)} förlängare`);
+}
+
+export function sideText(s: DoorSide, kind: RingKind, fitting?: Fitting, double = false): string {
+  const ext = extenderParts(s.extenders);
   const side = RING_HAS_SIDE[kind] && !s.label ? ` ${"utsida"}` : "";
   // Ordning: sida, behör med ring (eller ring), sist förlängare. Runda cylindrar: bara ring.
   const fit = kind === "rund" || (double && fitting && PAIR_FITTINGS.includes(fitting)) ? null : fittingForSide(fitting, s.label);
   const inner = isIloqInner(kind, s.label, double);
   const ring = fit ? `${fittingRingText(fit, s.ring, inner)}${side}` : `${ringName(s.ring, inner)}${side}`;
-  return (s.label ? `${s.label}: ` : "") + [ring, ...ext].join(" + ");
+  return (s.label ? `${s.label}: ` : "") + [ring, ...ext].join(", ");
 }
 
 /** Doors counted in the pick list: all, or only those not yet mounted. */
@@ -251,7 +256,7 @@ export function doorScrew(d: Door): { text: string; warning: boolean } | null {
   if (d.sides.length < 2) return roundScrewSet(d.brand, 0) ? { text: SINGLE_SCREW_TEXT, warning: false } : null;
   return roundScrewSet(d.brand, d.sides.reduce((n, s) => n + s.extenders.length, 0));
 }
-const screwLine = (d: Door) => { const sc = doorScrew(d); return sc ? [`  Skruv: ${sc.text}`] : []; };
+const screwLine = (d: Door) => { const sc = doorScrew(d); return sc ? [`  Skruv: ${screwCopyText(sc)}`] : []; };
 
 export function doorsText(p: Project): string {
   return p.doors.map((d) => [doorTitle(d), ...d.sides.map((s) => "  " + sideText(s, d.kind, d.fitting, d.sides.length > 1)), ...screwLine(d)].join("\n")).join("\n");

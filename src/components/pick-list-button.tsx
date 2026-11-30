@@ -2,8 +2,8 @@ import { useState, type ReactNode } from "react";
 import { Lock, AlertTriangle, ArrowDown, ArrowUp, Check, ChevronDown, CircleHelp, ClipboardCopy, ClipboardList, Disc3, FolderOpen, FolderPlus, Layers, Wrench } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { ROUND_NO_UNDERCUT_RINGS, calculate, preferOvalScrewFit, roundScrewSet, ovalSingleScrewSet, hasOvalScrewFit, ovalScrewNeedMm, OVAL_SCREW_NOTE, ovalDoubleScrewSet, ovalDoubleScrewNeedMm, OVAL_DOUBLE_SCREW_BASE_MM, OVAL_DOUBLE_SCREW_NOTE, OVAL_SCREW_CLIP_MM, iloqSingleScrewSet, iloqScrewNeedMm, ILOQ_SCREW_NOTE, TOLERANCE_MIN, TOLERANCE_MAX, describeDeviation, formatMm, formatSigned, type Combination } from "@/lib/cylinder";
-import { FITTING_LABEL, fittingForSide, fittingRingText, isLooseFitting, ringName, type DoorSide, type Fitting } from "@/lib/project";
+import { ROUND_NO_UNDERCUT_RINGS, calculate, preferOvalScrewFit, roundScrewSet, ovalSingleScrewSet, hasOvalScrewFit, ovalScrewNeedMm, OVAL_SCREW_NOTE, ovalDoubleScrewSet, ovalDoubleScrewNeedMm, OVAL_DOUBLE_SCREW_BASE_MM, OVAL_DOUBLE_SCREW_NOTE, OVAL_SCREW_CLIP_MM, iloqSingleScrewSet, iloqScrewNeedMm, ILOQ_SCREW_NOTE, screwCopyText, TOLERANCE_MIN, TOLERANCE_MAX, describeDeviation, formatMm, formatSigned, type Combination } from "@/lib/cylinder";
+import { extenderParts, FITTING_LABEL, fittingForSide, fittingRingText, isLooseFitting, ringName, type DoorSide, type Fitting } from "@/lib/project";
 
 export type PickSide = { label: string | null; depth: number | null; selected: Combination | null };
 
@@ -18,10 +18,7 @@ function bestFor(depth: number, ext: number[], rings: number[], baseMm: number, 
 
 /** Texten som kopieras – håll den ren, den klistras in i SMS/WhatsApp/order. */
 export function pickLine(c: Combination, fitting?: Fitting | null, inner = false) {
-  const counts = new Map<number, number>();
-  c.extenders.forEach((e) => counts.set(e, (counts.get(e) ?? 0) + 1));
-  const ext = [...counts].sort((a, b) => a[0] - b[0]).map(([s, n]) => `${n}st ${formatMm(s)} förlängare`);
-  return [fitting ? fittingRingText(fitting, c.ring, inner) : ringName(c.ring, inner), ...ext].join(" + ");
+  return [fitting ? fittingRingText(fitting, c.ring, inner) : ringName(c.ring, inner), ...extenderParts(c.extenders)].join(", ");
 }
 
 function grouped(c: Combination) {
@@ -115,7 +112,7 @@ export function PickListButton({ sides, ext, rings, insideRings = rings, insideE
   const screws = ovalScrew ?? (!screwBrand ? null
     : sides.length < 2 ? { text: "Beror på montage – kalkylatorn kan inte ange exakt skruvlängd vid enkelcylinder.", warning: false }
     : roundScrewSet(screwBrand, picks.reduce((n, p) => n + p.c.extenderCount, 0)));
-  const text = picks.map((p) => (p.label ? `${p.label}: ` : "") + pickLine(p.c, locked ? null : fittingForSide(fitting, p.label), isInner(p.label))).join("\n") + (screws && !locked ? `\nSkruv: ${screws.text}` : "") + (ovalScrew && !locked ? `\n(${screwNote})` : "");
+  const text = picks.map((p) => (p.label ? `${p.label}: ` : "") + pickLine(p.c, locked ? null : fittingForSide(fitting, p.label), isInner(p.label))).join("\n") + (screws && !locked ? `\nSkruv: ${screwCopyText(screws)}` : "");
   const insidePick = picks.find((p) => isInner(p.label));
   const menuText = (f: Fitting) => (f === "vred" || f === "tackbricka") && picks[0] ? fittingRingText(f, picks[0].c.ring)
     : f === "A10.11" && insidePick ? `A10.11 monteringskit (${ringName(insidePick.c.ring, true)} insida)`

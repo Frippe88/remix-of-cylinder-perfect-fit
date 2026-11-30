@@ -67,7 +67,7 @@ describe("behörsval", () => {
     expect(t).toContain("5st Vred med cylinder (21mm ring)");
     expect(t).toContain("1st Täckbricka med cylinder (13mm ring)");
     expect(t).toContain("Förlängare:\n  1st 8mm förlängare\n  6st 10mm förlängare");
-    expect(doorsText(p)).toContain("Utsida: Vred med cylinder (21mm ring) + 1st 10mm förlängare");
+    expect(doorsText(p)).toContain("Utsida: Vred med cylinder (21mm ring), 10mm förlängare");
   });
   it("tillåter inte behörsval i gratisversionen", () => {
     expect(canSelectFitting("free", "standard", "single")).toBe(false);
@@ -108,7 +108,7 @@ describe("projectTotals", () => {
     const t = totalsText({ name: "Storgatan 4", doors: roundDouble });
     expect(t).toContain("RUND CYLINDER:\nDubbelcylinder:\n  1st 13mm rund ring utsida + 13mm rund ring insida");
     expect(t).toContain("Förlängare:\n  1st 10mm förlängare");
-    expect(doorsText({ name: "Storgatan 4", doors: roundDouble })).toContain("Dörr 3 (rund, dubbelcylinder)\n  Utsida: 13mm ring + 1st 10mm förlängare\n  Insida: 13mm ring");
+    expect(doorsText({ name: "Storgatan 4", doors: roundDouble })).toContain("Dörr 3 (rund, dubbelcylinder)\n  Utsida: 13mm ring, 10mm förlängare\n  Insida: 13mm ring");
   });
   it("enkel rund cylinder får sida och står under enkelcylinder", () => {
     const d: Door = { id: "r", name: "Dörr 19", kind: "rund", done: false, fitting: "3212", sides: [{ label: "Utsida", depth: 23, ring: 13, extenders: [] }] };

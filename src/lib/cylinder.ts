@@ -195,6 +195,11 @@ export function formatSigned(v: number): string {
 // Skruvsatser för runda cylindrar, per fabrikat och totalt antal förlängare (0–3 st).
 export const ROUND_SCREW_MAX_EXTENDERS = 3;
 export interface ScrewSet { text: string; warning: boolean }
+/** Kort skruvrad för kopierad text: bara vad som ska plockas, ingen monteringsanvisning. Varningar behålls hela. */
+export function screwCopyText(s: ScrewSet): string {
+  if (s.warning) return s.text;
+  return (s.text.split(" – ")[0] ?? s.text).replace(/klippbar cylinderskruv$/, "klippbar");
+}
 export function roundScrewSet(brand: string | undefined, extenderCount: number): ScrewSet | null {
   if (extenderCount > ROUND_SCREW_MAX_EXTENDERS) return { text: `${extenderCount} st förlängare – ingen färdig skruvsats, kräver speciallängd/klippbara skruv`, warning: true };
   const n = extenderCount * 10;

@@ -18,7 +18,7 @@ describe("Plocklista", () => {
     Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
     render(<PickListButton sides={[{ label: "Utsida", depth: 36, selected: null }]} ext={ext} rings={rings} baseMm={31} relaxed={false} fitting={fitting} />);
     fireEvent.click(screen.getByRole("button", { name: /Kopiera plocklista/ }));
-    expect(writeText).toHaveBeenCalledWith(`Utsida: ${fitting} behör (11mm ring) + 2st 8mm förlängare`);
+    expect(writeText).toHaveBeenCalledWith(`Utsida: ${fitting} behör (11mm ring), 2st 8mm förlängare`);
   });
   it("copies one clean plain-text line per side, no extra characters", async () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
@@ -26,8 +26,21 @@ describe("Plocklista", () => {
     render(<PickListButton sides={sides} ext={ext} rings={rings} baseMm={31} relaxed={false} />);
     fireEvent.click(screen.getByRole("button", { name: /Kopiera plocklista/ }));
     expect(writeText).toHaveBeenCalledWith(
-      "Utsida: 11mm ring + 2st 8mm förlängare\nInsida: 11mm ring + 1st 12,5mm förlängare",
+      "Utsida: 11mm ring, 2st 8mm förlängare\nInsida: 11mm ring, 12,5mm förlängare",
     );
+  });
+
+  it("iLOQ med förlängare kopieras kort: bara delar och skruv, ingen monteringsanvisning", () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+    render(
+      <PickListButton
+        sides={[{ label: "Utsida", depth: 82, selected: { ring: 33, extenders: [8, 10], extenderCount: 2, totalExtension: 51, deviation: 0 } }]}
+        ext={ext} rings={rings} baseMm={31} relaxed={false} fitting="256" iloqSingle
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: /Kopiera plocklista/ }));
+    expect(writeText).toHaveBeenCalledWith("Utsida: 256 behör (lös ring 33mm), 8mm förlängare, 10mm förlängare\nSkruv: 2 st 63mm klippbar");
   });
 
   it("shows nothing before a door depth is entered", () => {
@@ -44,7 +57,7 @@ describe("Plocklista", () => {
       <PickListButton sides={[{ label: null, depth: 45, selected: null }]} ext={[10]} rings={[8, 13]} baseMm={31} relaxed />,
     );
     fireEvent.click(screen.getByRole("button", { name: /Kopiera plocklista/ }));
-    expect(writeText).toHaveBeenCalledWith("13mm ring + 3st 10mm förlängare");
+    expect(writeText).toHaveBeenCalledWith("13mm ring, 3st 10mm förlängare");
   });
 
   it("behörsmenyn säger 'Täckbricka med cylinder (18mm ring)' – utan dubbel-t 'med'", () => {
